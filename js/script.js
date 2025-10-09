@@ -8467,8 +8467,17 @@ Return a JSON object with these properties (omit any you don't need):\n\n{
         if (product) {
             // --- تعديل منتج حالي ---
             modalTitle.textContent = 'Edit Product';
-            document.getElementById('product-id').value = product.id;
-            document.getElementById('product-id').disabled = true;
+            const pidEl = document.getElementById('product-id');
+            if (pidEl) {
+                pidEl.value = product.id;
+                pidEl.disabled = true;
+            } else {
+                console.warn('product-id field not found during edit; deferring init...');
+                setTimeout(() => {
+                    const el = document.getElementById('product-id');
+                    if (el) { el.value = product.id; el.disabled = true; }
+                }, 100);
+            }
             document.getElementById('product-name-modal').value = product.name;
             document.getElementById('product-standard-weight').value = product.standardWeight;
             document.getElementById('product-shelf-life').value = product.shelfLife;
@@ -8514,7 +8523,8 @@ Return a JSON object with these properties (omit any you don't need):\n\n{
         } else {
             // --- إضافة منتج جديد ---
             modalTitle.textContent = 'Add Product';
-            document.getElementById('product-id').disabled = false;
+            const pidEl = document.getElementById('product-id');
+            if (pidEl) pidEl.disabled = false; else setTimeout(()=>{ const el=document.getElementById('product-id'); if (el) el.disabled=false; },100);
 
             if (typeof window.addFormSection === 'function') {
                 window.addFormSection();
@@ -9476,6 +9486,15 @@ if (saveToReportsBtn) saveToReportsBtn.addEventListener('click', ()=>{ try{ wind
 
         if (productForm) {
             productForm.addEventListener('submit', saveProduct);
+        } else {
+            // In some cases the modal content is injected later by tabs manager
+            document.addEventListener('productTabsReady', () => {
+                const form = document.getElementById('product-form');
+                if (form && !form.__boundSubmit) {
+                    form.addEventListener('submit', saveProduct);
+                    form.__boundSubmit = true;
+                }
+            });
         }
 
         if (addSectionBtn) {
